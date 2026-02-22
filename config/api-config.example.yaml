@@ -1,0 +1,52 @@
+api:
+  host: "0.0.0.0"
+  port: 8000
+  cors_origins:
+    - "http://localhost:3000"
+    - "http://localhost:5173"
+
+database:
+  type: "postgresql"  # or "sqlite"
+  host: "localhost"
+  port: 5432
+  database: "birdnet"
+  username: "${DB_USER}"
+  password: "${DB_PASSWORD}"
+  
+  # For SQLite:
+  # type: "sqlite"
+  # path: "/data/birdnet.db"
+
+storage:
+  clips_path: "/data/clips"
+  spectrograms_path: "/data/spectrograms"
+  max_clip_age_days: 30
+
+authentication:
+  jwt_secret: "${JWT_SECRET}"
+  jwt_expiry_hours: 24
+  enable_api_keys: true
+
+integrations:
+  birdweather:
+    enabled: false
+    api_key: "${BIRDWEATHER_API_KEY}"
+    station_id: "${BIRDWEATHER_STATION_ID}"
+  
+  bird_images:
+    provider: "ebird"  # or "macaulay"
+    api_key: "${EBIRD_API_KEY}"
+    cache_ttl_hours: 168  # 1 week
+  
+  notifications:
+    apprise_urls: []
+    # Example:
+    # - "mailto://user:pass@gmail.com"
+    # - "discord://webhook_id/webhook_token"
+
+notifications:
+  rules: []
+  # Example:
+  # - species: ["AMRO", "NOCA"]
+  #   min_confidence: 0.8
+  #   cooldown_minutes: 30

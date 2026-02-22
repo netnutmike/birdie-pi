@@ -1,0 +1,33 @@
+listener:
+  id: "listener-01"
+  location: "backyard-north"
+  
+  audio:
+    device_index: 0
+    sample_rate: 48000
+    channels: 1
+    chunk_duration_seconds: 3
+    format: "int16"
+
+message_queue:
+  type: "redis"  # or "mqtt"
+  host: "localhost"
+  port: 6379  # or 1883 for MQTT
+  queue_name: "audio_segments"
+  
+  # MQTT specific (if type is "mqtt")
+  # username: "${MQTT_USERNAME}"
+  # password: "${MQTT_PASSWORD}"
+
+storage:
+  buffer_path: "/data/buffer"
+  max_buffer_size_mb: 1000
+
+api:
+  backend_url: "http://localhost:8000"
+  registration_interval_seconds: 60
+
+streaming:
+  enabled: true
+  port: 8001
+  format: "opus"

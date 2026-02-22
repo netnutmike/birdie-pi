@@ -1,0 +1,47 @@
+[tool.poetry]
+name = "birdnet-listener"
+version = "0.1.0"
+description = "Listener Service for Modular BirdNET System"
+authors = ["BirdNET Team"]
+readme = "README.md"
+packages = [{include = "listener"}]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+birdnet-shared = {path = "../../shared", develop = true}
+pyaudio = "^0.2.14"
+fastapi = "^0.108.0"
+uvicorn = {extras = ["standard"], version = "^0.25.0"}
+redis = "^5.0.1"
+paho-mqtt = "^1.6.1"
+httpx = "^0.25.2"
+pyyaml = "^6.0.1"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.4.3"
+pytest-asyncio = "^0.21.1"
+hypothesis = "^6.92.0"
+black = "^23.12.0"
+isort = "^5.13.2"
+ruff = "^0.1.8"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.black]
+line-length = 100
+target-version = ['py311']
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

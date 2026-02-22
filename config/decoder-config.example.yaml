@@ -1,0 +1,32 @@
+decoder:
+  id: "decoder-01"
+  
+  model:
+    path: "/models/BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite"
+    labels_path: "/models/BirdNET_GLOBAL_6K_V2.4_Labels.txt"
+  
+  detection:
+    confidence_threshold: 0.7
+    overlap_seconds: 0.0
+    sensitivity: 1.0
+    species_list_path: ""  # optional, leave empty for all species
+
+message_queue:
+  type: "redis"  # or "mqtt"
+  host: "localhost"
+  port: 6379  # or 1883 for MQTT
+  queue_name: "audio_segments"
+  consumer_group: "decoders"
+  prefetch_count: 1
+
+api:
+  backend_url: "http://localhost:8000"
+
+storage:
+  clips_path: "/data/clips"
+  clip_padding_seconds: 2.0
+  clip_format: "wav"
+
+processing:
+  max_workers: 2
+  batch_size: 1
