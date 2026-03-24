@@ -1,0 +1,165 @@
+# API Backend Deployment + Service
+# Requirements: 24.1, 24.4, 24.5, 24.7
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: birdnet
+  labels:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/part-of: birdnet-system
+spec:
+  selector:
+    app: api
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: birdnet
+  labels:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/part-of: birdnet-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+        - name: api
+          image: birdnet/api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: birdnet-secrets
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: POSTGRES_USER
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: POSTGRES_DB
+            - name: DATABASE_URL
+              value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)"
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: birdnet-secrets
+                  key: REDIS_PASSWORD
+            - name: REDIS_URL
+              value: "redis://:$(REDIS_PASSWORD)@redis:6379/0"
+            - name: MQTT_BROKER_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: MQTT_BROKER_HOST
+            - name: MQTT_BROKER_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: MQTT_BROKER_PORT
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: birdnet-secrets
+                  key: JWT_SECRET
+            - name: BIRDWEATHER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: birdnet-secrets
+                  key: BIRDWEATHER_API_KEY
+            - name: BIRDWEATHER_STATION_ID
+              valueFrom:
+                secretKeyRef:
+                  name: birdnet-secrets
+                  key: BIRDWEATHER_STATION_ID
+            - name: EBIRD_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: birdnet-secrets
+                  key: EBIRD_API_KEY
+            - name: CORS_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: CORS_ORIGINS
+          volumeMounts:
+            - name: clips-data
+              mountPath: /data/clips
+            - name: spectrograms-data
+              mountPath: /data/spectrograms
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /api/v1/system/health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/v1/system/health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: clips-data
+          persistentVolumeClaim:
+            claimName: clips-data
+        - name: spectrograms-data
+          persistentVolumeClaim:
+            claimName: spectrograms-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: clips-data
+  namespace: birdnet
+  labels:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/part-of: birdnet-system
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: spectrograms-data
+  namespace: birdnet
+  labels:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/part-of: birdnet-system
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi

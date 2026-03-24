@@ -1,0 +1,125 @@
+name: Test Suite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install linting tools
+        run: pip install ruff black
+
+      - name: Run ruff linter
+        run: ruff check shared/ services/listener/ services/decoder/ services/api/
+
+      - name: Check formatting with black
+        run: black --check shared/ services/listener/ services/decoder/ services/api/
+
+  unit-tests:
+    name: Unit Tests (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: shared
+            install-path: shared/
+            test-path: shared/tests/
+          - service: listener
+            install-path: services/listener/
+            test-path: services/listener/tests/
+          - service: decoder
+            install-path: services/decoder/
+            test-path: services/decoder/tests/
+          - service: api
+            install-path: services/api/
+            test-path: services/api/tests/
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install shared library
+        run: pip install -e shared/
+
+      - name: Install service dependencies
+        run: pip install -e ${{ matrix.install-path }}
+
+      - name: Install test dependencies
+        run: pip install pytest pytest-asyncio pytest-cov hypothesis
+
+      - name: Run unit tests with coverage
+        run: |
+          python -m pytest ${{ matrix.test-path }} \
+            -v --tb=short \
+            -m "not property_test" \
+            --cov=${{ matrix.service }} \
+            --cov-report=xml:coverage-${{ matrix.service }}.xml \
+            --cov-report=term-missing
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.service }}
+          path: coverage-${{ matrix.service }}.xml
+
+  property-tests:
+    name: Property Tests (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: shared
+            install-path: shared/
+            test-path: shared/tests/
+          - service: listener
+            install-path: services/listener/
+            test-path: services/listener/tests/
+          - service: decoder
+            install-path: services/decoder/
+            test-path: services/decoder/tests/
+          - service: api
+            install-path: services/api/
+            test-path: services/api/tests/
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install shared library
+        run: pip install -e shared/
+
+      - name: Install service dependencies
+        run: pip install -e ${{ matrix.install-path }}
+
+      - name: Install test dependencies
+        run: pip install pytest pytest-asyncio hypothesis
+
+      - name: Run property-based tests
+        run: |
+          python -m pytest ${{ matrix.test-path }} \
+            -v --tb=short \
+            -m "property_test"

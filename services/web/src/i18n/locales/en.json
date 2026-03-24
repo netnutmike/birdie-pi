@@ -1,0 +1,108 @@
+{
+  "app": {
+    "name": "BirdNET",
+    "tagline": "Bird Detection System"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "detections": "Detections",
+    "live": "Live Streams",
+    "analytics": "Analytics",
+    "system": "System Status",
+    "settings": "Settings",
+    "login": "Login",
+    "logout": "Logout"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "recentDetections": "Recent Detections",
+    "activeListeners": "Active Listeners",
+    "todayStats": "Today's Statistics",
+    "totalDetections": "Total Detections",
+    "uniqueSpecies": "Unique Species",
+    "noDetections": "No detections yet"
+  },
+  "detections": {
+    "title": "Detections",
+    "species": "Species",
+    "confidence": "Confidence",
+    "listener": "Listener",
+    "time": "Time",
+    "search": "Search detections…",
+    "export": "Export CSV",
+    "noResults": "No detections found",
+    "detail": "Detection Detail",
+    "audio": "Audio Clip",
+    "spectrogram": "Spectrogram",
+    "metadata": "Metadata",
+    "download": "Download",
+    "share": "Share"
+  },
+  "live": {
+    "title": "Live Streams",
+    "offline": "Offline",
+    "online": "Online",
+    "noListeners": "No active listeners"
+  },
+  "analytics": {
+    "title": "Analytics",
+    "speciesDiversity": "Species Diversity",
+    "detectionTimeline": "Detection Timeline",
+    "hourlyActivity": "Hourly Activity",
+    "listenerComparison": "Listener Comparison"
+  },
+  "system": {
+    "title": "System Status",
+    "healthy": "Healthy",
+    "unhealthy": "Unhealthy",
+    "diskUsage": "Disk Usage",
+    "queueDepth": "Queue Depth",
+    "processingRate": "Processing Rate"
+  },
+  "settings": {
+    "title": "Settings",
+    "userPreferences": "User Preferences",
+    "theme": "Theme",
+    "themeDescription": "Switch between light and dark mode",
+    "language": "Language",
+    "languageDescription": "Select your preferred language",
+    "notifications": "Notifications",
+    "notificationsDescription": "Enable or disable detection notifications",
+    "systemConfig": "System Configuration",
+    "systemConfigDescription": "Admin only — view and update the system configuration.",
+    "saveConfig": "Save Configuration",
+    "saving": "Saving…",
+    "configSaved": "Configuration saved successfully.",
+    "configLoadError": "Failed to load system configuration.",
+    "configSaveError": "Failed to save configuration.",
+    "invalidJson": "Invalid JSON format.",
+    "loadingConfig": "Loading configuration…",
+    "notificationRules": "Notification Rules",
+    "speciesList": "Species List Configuration",
+    "comingSoon": "Coming soon"
+  },
+  "auth": {
+    "login": "Login",
+    "username": "Username",
+    "password": "Password",
+    "loginButton": "Sign In",
+    "loginError": "Invalid credentials",
+    "loggingIn": "Signing in…"
+  },
+  "common": {
+    "loading": "Loading…",
+    "error": "Error",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "close": "Close",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "reconnecting": "Reconnecting…"
+  }
+}

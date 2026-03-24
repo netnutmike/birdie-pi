@@ -1,0 +1,105 @@
+# Decoder Service Deployment
+# Requirements: 24.1, 24.4, 24.7
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: decoder
+  namespace: birdnet
+  labels:
+    app.kubernetes.io/name: decoder
+    app.kubernetes.io/part-of: birdnet-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: decoder
+  template:
+    metadata:
+      labels:
+        app: decoder
+    spec:
+      containers:
+        - name: decoder
+          image: birdnet/decoder:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: birdnet-secrets
+                  key: REDIS_PASSWORD
+            - name: REDIS_URL
+              value: "redis://:$(REDIS_PASSWORD)@redis:6379/0"
+            - name: MQTT_BROKER_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: MQTT_BROKER_HOST
+            - name: MQTT_BROKER_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: MQTT_BROKER_PORT
+            - name: API_BACKEND_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: API_BACKEND_URL
+            - name: CONFIDENCE_THRESHOLD
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: CONFIDENCE_THRESHOLD
+            - name: MAX_WORKERS
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: DECODER_MAX_WORKERS
+          volumeMounts:
+            - name: clips-data
+              mountPath: /data/clips
+            - name: models-data
+              mountPath: /models
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          livenessProbe:
+            exec:
+              command: ["python", "-c", "import os, sys; sys.exit(0)"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["python", "-c", "import os, sys; sys.exit(0)"]
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: clips-data
+          persistentVolumeClaim:
+            claimName: clips-data
+        - name: models-data
+          persistentVolumeClaim:
+            claimName: models-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: models-data
+  namespace: birdnet
+  labels:
+    app.kubernetes.io/name: decoder
+    app.kubernetes.io/part-of: birdnet-system
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi

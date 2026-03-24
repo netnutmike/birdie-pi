@@ -1,0 +1,39 @@
+{
+  "extends": ["config:recommended"],
+  "schedule": ["before 5am on saturday"],
+  "labels": ["dependencies", "renovate"],
+  "commitMessagePrefix": "deps:",
+  "automerge": true,
+  "automergeType": "pr",
+  "packageRules": [
+    {
+      "description": "Auto-merge minor and patch updates",
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
+      "description": "Group Python dependencies",
+      "groupName": "python dependencies",
+      "matchManagers": ["pip_requirements", "pip_setup", "pipenv", "poetry", "setup-cfg", "pep621"],
+      "labels": ["dependencies", "python"]
+    },
+    {
+      "description": "Group Node.js/npm dependencies",
+      "groupName": "npm dependencies",
+      "matchManagers": ["npm"],
+      "labels": ["dependencies", "javascript"]
+    },
+    {
+      "description": "Group Docker base image updates",
+      "groupName": "docker dependencies",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "labels": ["dependencies", "docker"]
+    },
+    {
+      "description": "Group GitHub Actions updates",
+      "groupName": "github actions",
+      "matchManagers": ["github-actions"],
+      "labels": ["dependencies", "ci"]
+    }
+  ]
+}

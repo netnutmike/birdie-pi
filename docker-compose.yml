@@ -1,0 +1,206 @@
+# docker-compose.yml — Production deployment for BirdNET Modular System
+# Requirements: 6.3, 17.1
+#
+# Usage:
+#   docker compose up -d
+#
+# Override for development:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  # ---------------------------------------------------------------------------
+  # Infrastructure
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-birdnet}
+      POSTGRES_USER: ${POSTGRES_USER:-birdnet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-birdnet}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - birdnet
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - birdnet
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-logs:/mosquitto/log
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/#", "-C", "1", "-i", "healthcheck", "-W", "3"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - birdnet
+
+  # ---------------------------------------------------------------------------
+  # Application services
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-birdnet}:${POSTGRES_PASSWORD:?err}@postgres:5432/${POSTGRES_DB:-birdnet}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: "1883"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      BIRDWEATHER_API_KEY: ${BIRDWEATHER_API_KEY:-}
+      BIRDWEATHER_STATION_ID: ${BIRDWEATHER_STATION_ID:-}
+      EBIRD_API_KEY: ${EBIRD_API_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
+    volumes:
+      - clips-data:/data/clips
+      - spectrograms-data:/data/spectrograms
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/system/health')"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - birdnet
+
+  decoder:
+    build:
+      context: .
+      dockerfile: services/decoder/Dockerfile
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: "1883"
+      API_BACKEND_URL: http://api:8000
+      CONFIDENCE_THRESHOLD: ${CONFIDENCE_THRESHOLD:-0.7}
+      MAX_WORKERS: ${DECODER_MAX_WORKERS:-2}
+    volumes:
+      - clips-data:/data/clips
+      - models-data:/models
+    depends_on:
+      redis:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys; sys.exit(0)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - birdnet
+
+  listener:
+    build:
+      context: .
+      dockerfile: services/listener/Dockerfile
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: "1883"
+      API_BACKEND_URL: http://api:8000
+      LISTENER_ID: ${LISTENER_ID:-listener-01}
+      LISTENER_LOCATION: ${LISTENER_LOCATION:-default}
+      SAMPLE_RATE: ${SAMPLE_RATE:-48000}
+      CHANNELS: ${CHANNELS:-1}
+      CHUNK_DURATION: ${CHUNK_DURATION:-3}
+    volumes:
+      - listener-buffer:/data/buffer
+    devices:
+      - /dev/snd:/dev/snd
+    depends_on:
+      redis:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - birdnet
+
+  web:
+    build:
+      context: services/web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: ${API_BASE_URL:-/api}
+      WS_BASE_URL: ${WS_BASE_URL:-}
+    ports:
+      - "${WEB_PORT:-80}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:80"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - birdnet
+
+# ---------------------------------------------------------------------------
+# Volumes
+# ---------------------------------------------------------------------------
+volumes:
+  postgres-data:
+  redis-data:
+  mosquitto-data:
+  mosquitto-logs:
+  clips-data:
+  spectrograms-data:
+  models-data:
+  listener-buffer:
+
+# ---------------------------------------------------------------------------
+# Networks
+# ---------------------------------------------------------------------------
+networks:
+  birdnet:
+    driver: bridge

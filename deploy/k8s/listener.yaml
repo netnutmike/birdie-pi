@@ -1,0 +1,114 @@
+# Listener Service DaemonSet (runs on each node with audio hardware)
+# Requirements: 24.1, 24.4
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: listener
+  namespace: birdnet
+  labels:
+    app.kubernetes.io/name: listener
+    app.kubernetes.io/part-of: birdnet-system
+spec:
+  selector:
+    matchLabels:
+      app: listener
+  template:
+    metadata:
+      labels:
+        app: listener
+    spec:
+      # Only schedule on nodes labeled for audio capture
+      nodeSelector:
+        birdnet/role: listener
+      containers:
+        - name: listener
+          image: birdnet/listener:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8001
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: birdnet-secrets
+                  key: REDIS_PASSWORD
+            - name: REDIS_URL
+              value: "redis://:$(REDIS_PASSWORD)@redis:6379/0"
+            - name: MQTT_BROKER_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: MQTT_BROKER_HOST
+            - name: MQTT_BROKER_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: MQTT_BROKER_PORT
+            - name: API_BACKEND_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: API_BACKEND_URL
+            - name: LISTENER_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: LISTENER_LOCATION
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: LISTENER_LOCATION
+            - name: SAMPLE_RATE
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: SAMPLE_RATE
+            - name: CHANNELS
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: CHANNELS
+            - name: CHUNK_DURATION
+              valueFrom:
+                configMapKeyRef:
+                  name: birdnet-config
+                  key: CHUNK_DURATION
+          volumeMounts:
+            - name: listener-buffer
+              mountPath: /data/buffer
+            - name: dev-snd
+              mountPath: /dev/snd
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 300m
+              memory: 128Mi
+          securityContext:
+            privileged: true
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: listener-buffer
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: dev-snd
+          hostPath:
+            path: /dev/snd
+            type: Directory

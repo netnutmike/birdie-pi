@@ -1,78 +1,84 @@
-# Contributing to Modular BirdNET System
+# Contributing to BirdNET Modular System
 
-Thank you for your interest in contributing to the Modular BirdNET System!
+Thank you for your interest in contributing! This guide explains how to get involved.
 
-## Code of Conduct
+## Reporting Bugs
 
-This project adheres to a Code of Conduct. By participating, you are expected to uphold this code. Please report unacceptable behavior to the project maintainers.
+1. Check [existing issues](../../issues) to avoid duplicates.
+2. Open a new issue with:
+   - A clear, descriptive title
+   - Steps to reproduce the problem
+   - Expected vs actual behavior
+   - System info (OS, Docker version, hardware)
+   - Relevant logs or screenshots
 
-## How to Contribute
+## Suggesting Features
 
-### Reporting Bugs
+Open an issue with the **feature request** label. Include:
 
-Before creating bug reports, please check existing issues. When creating a bug report, include:
+- A description of the problem the feature solves
+- Your proposed solution
+- Any alternatives you considered
 
-- A clear and descriptive title
-- Steps to reproduce the issue
-- Expected behavior
-- Actual behavior
-- System information (OS, Python version, etc.)
-- Relevant logs or error messages
+## Development Setup
 
-### Suggesting Enhancements
+See the [Developer Guide](docs/developer-guide.md) for full instructions on setting up a local development environment.
 
-Enhancement suggestions are tracked as GitHub issues. When creating an enhancement suggestion, include:
+Quick start:
 
-- A clear and descriptive title
-- Detailed description of the proposed functionality
-- Explanation of why this enhancement would be useful
-- Possible implementation approach (optional)
+```bash
+git clone <repo-url>
+cd birdnet-modular
+docker compose -f docker-compose.dev.yml up
+```
 
-### Pull Requests
+## Pull Request Process
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes
-4. Run tests (`make test`)
-5. Format code (`make format`)
-6. Lint code (`make lint`)
-7. Commit your changes (`git commit -m 'Add amazing feature'`)
-8. Push to the branch (`git push origin feature/amazing-feature`)
-9. Open a Pull Request
-
-### Development Process
-
-1. Set up your development environment (see [Developer Guide](docs/developer-guide.md))
-2. Install pre-commit hooks (`make pre-commit`)
-3. Make your changes
-4. Write tests for new functionality
-5. Ensure all tests pass
-6. Update documentation as needed
+1. Fork the repository and create a branch from `main`.
+2. Make your changes in small, focused commits.
+3. Add or update tests for any changed functionality.
+4. Ensure all tests pass (`pytest` for backend, `npm test` for frontend).
+5. Update documentation if your change affects user-facing behavior.
+6. Open a pull request with a clear description of the change.
+7. A maintainer will review your PR. Address any feedback promptly.
 
 ## Code Style
 
-- Follow PEP 8 style guide
-- Use type hints for function signatures
-- Write docstrings for all public functions and classes
-- Keep functions focused and small
-- Write meaningful commit messages
+- **Python**: Format with [Black](https://github.com/psf/black), sort imports with [isort](https://pycqa.github.io/isort/), lint with [Ruff](https://github.com/astral-sh/ruff).
+- **TypeScript/React**: Follow the project ESLint and Prettier configuration.
+- Run pre-commit hooks before pushing: `pre-commit run --all-files`
 
-## Testing
+## Testing Requirements
 
-- Write unit tests for new functionality
-- Write property-based tests where appropriate
-- Ensure all tests pass before submitting PR
-- Aim for high test coverage
+- Write unit tests for all new functionality.
+- Write property-based tests (using Hypothesis) for core logic where applicable.
+- Maintain or improve existing test coverage.
+- Tests must pass in CI before a PR can be merged.
 
-## Documentation
+## Commit Message Conventions
 
-- Update documentation for any changed functionality
-- Add docstrings to new functions and classes
-- Update README.md if adding new features
-- Add examples for new functionality
+Use [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+<type>(<scope>): <short summary>
+
+<optional body>
+```
+
+Types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `ci`
+
+Examples:
+
+```
+feat(decoder): add support for custom species lists
+fix(listener): handle audio device disconnection gracefully
+docs(readme): update quick start instructions
+```
+
+## Code of Conduct
+
+All contributors must follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Questions?
 
-Feel free to open an issue for questions or discussion.
-
-Thank you for contributing!
+Open a discussion or issue — we're happy to help.

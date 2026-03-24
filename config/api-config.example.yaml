@@ -1,52 +1,145 @@
+# =============================================================================
+# BirdNET Modular System — API Backend Configuration
+# =============================================================================
+#
+# This file configures the API Backend, which provides REST endpoints,
+# WebSocket real-time updates, external integrations, and serves as the
+# central hub for the BirdNET system.
+#
+# Copy this file and rename it to api-config.yaml, then adjust values
+# to match your deployment.
+#
+# Environment variable substitution is supported using ${VAR_NAME} syntax.
+# Default values can be specified with ${VAR_NAME:-default}.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# HTTP server settings
+# ---------------------------------------------------------------------------
 api:
+  # Address to bind the HTTP server to.
+  # Use "0.0.0.0" to listen on all interfaces, "127.0.0.1" for local only.
   host: "0.0.0.0"
+
+  # TCP port for the API server.
   port: 8000
+
+  # Allowed CORS origins. Add the URL(s) where the web frontend is served.
+  # Use ["*"] to allow all origins (not recommended for production).
   cors_origins:
     - "http://localhost:3000"
     - "http://localhost:5173"
 
+# ---------------------------------------------------------------------------
+# Database connection
+# ---------------------------------------------------------------------------
 database:
-  type: "postgresql"  # or "sqlite"
+  # Database engine. Supported values:
+  #   "postgresql" — recommended for production and multi-user setups
+  #   "sqlite"     — lightweight, suitable for single-device deployments
+  type: "postgresql"
+
+  # PostgreSQL connection settings (ignored when type is "sqlite").
   host: "localhost"
   port: 5432
   database: "birdnet"
   username: "${DB_USER}"
   password: "${DB_PASSWORD}"
-  
-  # For SQLite:
+
+  # SQLite file path (used only when type is "sqlite").
+  # Uncomment the lines below and set type to "sqlite" to use SQLite.
   # type: "sqlite"
   # path: "/data/birdnet.db"
 
+# ---------------------------------------------------------------------------
+# File storage
+# ---------------------------------------------------------------------------
 storage:
+  # Directory where audio clips are stored. Must be accessible by both
+  # the decoder service (writes) and the API service (reads/serves).
   clips_path: "/data/clips"
+
+  # Directory for cached spectrogram images.
   spectrograms_path: "/data/spectrograms"
+
+  # Maximum age of audio clips in days. Clips older than this are
+  # eligible for automatic cleanup by the disk space manager.
   max_clip_age_days: 30
 
+# ---------------------------------------------------------------------------
+# Authentication & authorization
+# ---------------------------------------------------------------------------
 authentication:
+  # Secret key used to sign JWT tokens. MUST be changed in production.
+  # Generate a strong random string, e.g.: openssl rand -hex 32
   jwt_secret: "${JWT_SECRET}"
+
+  # How long JWT tokens remain valid, in hours.
   jwt_expiry_hours: 24
+
+  # Allow authentication via API keys in addition to JWT tokens.
+  # API keys are useful for programmatic access and integrations.
   enable_api_keys: true
 
+# ---------------------------------------------------------------------------
+# External integrations
+# ---------------------------------------------------------------------------
 integrations:
+  # -------------------------------------------------------------------------
+  # BirdWeather — community science platform
+  # -------------------------------------------------------------------------
   birdweather:
+    # Set to true to upload detections to BirdWeather automatically.
     enabled: false
-    api_key: "${BIRDWEATHER_API_KEY}"
-    station_id: "${BIRDWEATHER_STATION_ID}"
-  
-  bird_images:
-    provider: "ebird"  # or "macaulay"
-    api_key: "${EBIRD_API_KEY}"
-    cache_ttl_hours: 168  # 1 week
-  
-  notifications:
-    apprise_urls: []
-    # Example:
-    # - "mailto://user:pass@gmail.com"
-    # - "discord://webhook_id/webhook_token"
 
+    # Your BirdWeather API key. Obtain one at https://birdweather.com
+    api_key: "${BIRDWEATHER_API_KEY}"
+
+    # Your BirdWeather station ID.
+    station_id: "${BIRDWEATHER_STATION_ID}"
+
+  # -------------------------------------------------------------------------
+  # Bird images — species photo provider
+  # -------------------------------------------------------------------------
+  bird_images:
+    # Image provider. Supported values: "ebird", "macaulay"
+    provider: "ebird"
+
+    # API key for the image provider (eBird API key).
+    api_key: "${EBIRD_API_KEY}"
+
+    # How long cached images are considered fresh, in hours.
+    # 168 hours = 1 week.
+    cache_ttl_hours: 168
+
+  # -------------------------------------------------------------------------
+  # Notifications — multi-platform alerts via Apprise
+  # -------------------------------------------------------------------------
+  notifications:
+    # List of Apprise notification URLs. Each URL defines a notification
+    # channel. See https://github.com/caronc/apprise for supported services.
+    #
+    # Examples:
+    #   - "mailto://user:pass@gmail.com"
+    #   - "discord://webhook_id/webhook_token"
+    #   - "slack://token_a/token_b/token_c"
+    #   - "pushover://user_key@app_token"
+    apprise_urls: []
+
+# ---------------------------------------------------------------------------
+# Notification rules
+# ---------------------------------------------------------------------------
 notifications:
-  rules: []
+  # List of rules that trigger notifications when a detection matches.
+  # Each rule specifies species codes, a minimum confidence, and a
+  # cooldown period to prevent notification spam.
+  #
   # Example:
-  # - species: ["AMRO", "NOCA"]
-  #   min_confidence: 0.8
-  #   cooldown_minutes: 30
+  #   rules:
+  #     - species: ["AMRO", "NOCA"]   # American Robin, Northern Cardinal
+  #       min_confidence: 0.8          # Only notify above 80% confidence
+  #       cooldown_minutes: 30         # Wait 30 min between alerts per species
+  #     - species: ["BAEA"]            # Bald Eagle
+  #       min_confidence: 0.6
+  #       cooldown_minutes: 60
+  rules: []

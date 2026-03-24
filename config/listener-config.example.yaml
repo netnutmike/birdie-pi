@@ -1,33 +1,114 @@
+# =============================================================================
+# BirdNET Modular System — Listener Service Configuration
+# =============================================================================
+#
+# This file configures the Listener Service, which captures audio from a
+# microphone and publishes segments to the message queue for processing.
+#
+# Copy this file and rename it to listener-config.yaml, then adjust values
+# to match your deployment.
+#
+# Environment variable substitution is supported using ${VAR_NAME} syntax.
+# Default values can be specified with ${VAR_NAME:-default}.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Listener identity
+# ---------------------------------------------------------------------------
 listener:
+  # Unique identifier for this listener instance. Must be unique across all
+  # listeners in the system. Used to tag audio segments and track status.
   id: "listener-01"
+
+  # Human-readable description of where this listener is deployed.
+  # Shown in the web UI and used for filtering detections by location.
   location: "backyard-north"
-  
+
+  # -------------------------------------------------------------------------
+  # Audio capture settings
+  # -------------------------------------------------------------------------
   audio:
+    # Index of the audio input device (microphone). Use 0 for the system
+    # default. Run `python -m pyaudio` or `arecord -l` to list devices.
     device_index: 0
+
+    # Sample rate in Hz. BirdNET expects 48 000 Hz. Lower rates reduce
+    # bandwidth but may degrade detection accuracy.
     sample_rate: 48000
+
+    # Number of audio channels. Use 1 (mono) for bird detection — stereo
+    # doubles bandwidth with no benefit for BirdNET.
+    # Valid values: 1 (mono), 2 (stereo)
     channels: 1
+
+    # Duration of each audio chunk sent to the message queue, in seconds.
+    # BirdNET analyses 3-second windows, so 3 is the recommended value.
     chunk_duration_seconds: 3
+
+    # Sample format. "int16" (16-bit signed integer) is the standard for
+    # BirdNET and most audio hardware.
     format: "int16"
 
+# ---------------------------------------------------------------------------
+# Message queue connection
+# ---------------------------------------------------------------------------
 message_queue:
-  type: "redis"  # or "mqtt"
+  # Queue backend type. Supported values:
+  #   "redis" — Redis Streams (recommended for simplicity)
+  #   "mqtt"  — Mosquitto MQTT (recommended for IoT / Raspberry Pi)
+  type: "redis"
+
+  # Hostname or IP of the message queue server.
   host: "localhost"
-  port: 6379  # or 1883 for MQTT
+
+  # Port number.
+  #   Redis default: 6379
+  #   MQTT default:  1883
+  port: 6379
+
+  # Queue / topic name used for audio segments.
   queue_name: "audio_segments"
-  
-  # MQTT specific (if type is "mqtt")
+
+  # MQTT-specific credentials (ignored when type is "redis").
+  # Use environment variables to avoid storing secrets in plain text.
   # username: "${MQTT_USERNAME}"
   # password: "${MQTT_PASSWORD}"
 
+# ---------------------------------------------------------------------------
+# Local storage & buffering
+# ---------------------------------------------------------------------------
 storage:
+  # Directory for buffering audio segments when the message queue is
+  # unreachable. Segments are published in chronological order once
+  # connectivity is restored.
   buffer_path: "/data/buffer"
+
+  # Maximum size of the local buffer in megabytes. When exceeded, the
+  # oldest buffered segments are discarded.
   max_buffer_size_mb: 1000
 
+# ---------------------------------------------------------------------------
+# API backend connection
+# ---------------------------------------------------------------------------
 api:
+  # URL of the API backend. The listener registers itself on startup and
+  # sends periodic heartbeats to indicate it is alive.
   backend_url: "http://localhost:8000"
+
+  # Interval (in seconds) between heartbeat messages sent to the API.
   registration_interval_seconds: 60
 
+# ---------------------------------------------------------------------------
+# Live audio streaming
+# ---------------------------------------------------------------------------
 streaming:
+  # Enable or disable the live audio streaming endpoint.
+  # When enabled, the web UI can play real-time audio from this listener.
   enabled: true
+
+  # TCP port for the streaming HTTP/WebSocket server.
   port: 8001
+
+  # Audio codec used for streaming. "opus" provides good quality at low
+  # bitrate and is supported by modern browsers.
   format: "opus"

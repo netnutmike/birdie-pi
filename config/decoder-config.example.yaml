@@ -1,32 +1,116 @@
-decoder:
-  id: "decoder-01"
-  
-  model:
-    path: "/models/BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite"
-    labels_path: "/models/BirdNET_GLOBAL_6K_V2.4_Labels.txt"
-  
-  detection:
-    confidence_threshold: 0.7
-    overlap_seconds: 0.0
-    sensitivity: 1.0
-    species_list_path: ""  # optional, leave empty for all species
+# =============================================================================
+# BirdNET Modular System — Decoder Service Configuration
+# =============================================================================
+#
+# This file configures the Decoder Service, which consumes audio segments
+# from the message queue, runs BirdNET inference, extracts audio clips for
+# detections, and publishes results to the API backend.
+#
+# Copy this file and rename it to decoder-config.yaml, then adjust values
+# to match your deployment.
+#
+# Environment variable substitution is supported using ${VAR_NAME} syntax.
+# Default values can be specified with ${VAR_NAME:-default}.
+# =============================================================================
 
+# ---------------------------------------------------------------------------
+# Decoder identity & model
+# ---------------------------------------------------------------------------
+decoder:
+  # Unique identifier for this decoder instance. Useful when running
+  # multiple decoders for parallel processing.
+  id: "decoder-01"
+
+  # -------------------------------------------------------------------------
+  # BirdNET model paths
+  # -------------------------------------------------------------------------
+  model:
+    # Path to the BirdNET TensorFlow Lite model file.
+    # The default model ships inside the Docker image at /models/.
+    path: "/models/BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite"
+
+    # Path to the labels file that maps model output indices to species.
+    labels_path: "/models/BirdNET_GLOBAL_6K_V2.4_Labels.txt"
+
+  # -------------------------------------------------------------------------
+  # Detection filtering
+  # -------------------------------------------------------------------------
+  detection:
+    # Minimum confidence score (0.0–1.0) for a detection to be stored.
+    # Higher values reduce false positives but may miss quieter calls.
+    # Recommended range: 0.5–0.8
+    confidence_threshold: 0.7
+
+    # Overlap in seconds between consecutive analysis windows.
+    # 0.0 means no overlap. Increasing overlap can catch detections at
+    # window boundaries but increases processing time.
+    overlap_seconds: 0.0
+
+    # Model sensitivity multiplier. Values > 1.0 increase sensitivity
+    # (more detections, more false positives). Values < 1.0 decrease it.
+    sensitivity: 1.0
+
+    # Optional path to a text file listing species codes to detect.
+    # One species code per line (e.g., "AMRO" for American Robin).
+    # Leave empty or omit to detect all species known to the model.
+    species_list_path: ""
+
+# ---------------------------------------------------------------------------
+# Message queue connection
+# ---------------------------------------------------------------------------
 message_queue:
-  type: "redis"  # or "mqtt"
+  # Queue backend type. Must match the listener's configuration.
+  # Supported values: "redis", "mqtt"
+  type: "redis"
+
+  # Hostname or IP of the message queue server.
   host: "localhost"
-  port: 6379  # or 1883 for MQTT
+
+  # Port number (Redis: 6379, MQTT: 1883).
+  port: 6379
+
+  # Queue / topic name. Must match the listener's queue_name.
   queue_name: "audio_segments"
+
+  # Consumer group name. All decoder instances sharing the same group
+  # will load-balance messages among themselves.
   consumer_group: "decoders"
+
+  # Number of messages to prefetch per worker. Keep at 1 for even
+  # distribution across decoders.
   prefetch_count: 1
 
+# ---------------------------------------------------------------------------
+# API backend connection
+# ---------------------------------------------------------------------------
 api:
+  # URL of the API backend where detections are published.
   backend_url: "http://localhost:8000"
 
+# ---------------------------------------------------------------------------
+# Audio clip storage
+# ---------------------------------------------------------------------------
 storage:
+  # Directory where extracted audio clips are saved. This path should be
+  # a shared volume accessible by both the decoder and the API service.
   clips_path: "/data/clips"
+
+  # Seconds of audio to include before and after each detection in the
+  # extracted clip. Provides context around the bird call.
   clip_padding_seconds: 2.0
+
+  # Output format for audio clips.
+  # Supported values: "wav", "mp3", "flac"
   clip_format: "wav"
 
+# ---------------------------------------------------------------------------
+# Processing settings
+# ---------------------------------------------------------------------------
 processing:
+  # Maximum number of worker threads for parallel audio processing.
+  # Set based on available CPU cores. On a Raspberry Pi 4, use 2–4.
   max_workers: 2
+
+  # Number of audio segments to process per batch. Keep at 1 for
+  # lowest latency; increase for higher throughput on powerful hardware.
   batch_size: 1
